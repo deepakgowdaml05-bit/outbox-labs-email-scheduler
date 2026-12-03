@@ -1,0 +1,13 @@
+{
+  "name": "outbox-labs-email-scheduler",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:api": "npm --prefix backend run dev:api",
+    "dev:worker": "npm --prefix backend run dev:worker",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend test"
+  }
+}
