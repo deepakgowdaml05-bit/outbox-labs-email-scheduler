@@ -8,7 +8,11 @@ import type {
   User,
 } from './types';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '/api')
+  .replace(/^\uFEFF/, '')
+  .trim()
+  .replace(/\/+$/, '');
+const API_BASE = RAW_API_BASE || '/api';
 const TOKEN_KEY = 'outbox_auth_token';
 
 export function getStoredToken(): string | null {
