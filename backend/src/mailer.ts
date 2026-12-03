@@ -85,6 +85,9 @@ export async function getMailerTransporter(): Promise<{
       host: credentials.host,
       port: credentials.port,
       secure: credentials.port === 465,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
       auth: {
         user: credentials.user,
         pass: credentials.pass,
@@ -94,7 +97,97 @@ export async function getMailerTransporter(): Promise<{
   return { transporter: cachedTransporter, credentials };
 }
 
+async function sendViaBrevoHttps(input: SendMailInput, apiKey: string): Promise<SendMailResult> {
+  const payload: Record<string, unknown> = {
+    sender: { name: input.fromName || 'Outbox Labs', email: input.fromEmail },
+    to: [{ email: input.toEmail, ...(input.toName ? { name: input.toName } : {}) }],
+    subject: input.subject,
+    htmlContent: input.html,
+    textContent: input.text,
+  };
+
+  const attachments = (input.attachments ?? [])
+    .filter((att) => Boolean(att.contentBase64))
+    .map((att) => ({
+      name: att.filename,
+      content: att.contentBase64!,
+    }));
+  if (attachments.length > 0) {
+    payload.attachment = attachments;
+  }
+
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': apiKey,
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as { messageId?: string; message?: string };
+  if (!res.ok) {
+    throw new Error(`Brevo API error (${res.status}): ${data.message || 'Send failed'}`);
+  }
+
+  return {
+    messageId: data.messageId || `<brevo-${Date.now()}@outbox-labs>`,
+    previewUrl: null,
+    accepted: [input.toEmail],
+    response: '201 Brevo HTTPS API',
+    etherealUser: 'brevo-https-api',
+  };
+}
+
+async function sendViaResendHttps(input: SendMailInput, apiKey: string): Promise<SendMailResult> {
+  const fromAddr = input.fromName
+    ? `${input.fromName.replace(/[<>]/g, '')} <${process.env.RESEND_FROM_EMAIL || input.fromEmail}>`
+    : process.env.RESEND_FROM_EMAIL || input.fromEmail;
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromAddr,
+      to: [input.toEmail],
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+      attachments: (input.attachments ?? [])
+        .filter((att) => Boolean(att.contentBase64))
+        .map((att) => ({
+          filename: att.filename,
+          content: att.contentBase64!,
+        })),
+    }),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+  if (!res.ok) {
+    throw new Error(`Resend API error (${res.status}): ${data.message || 'Send failed'}`);
+  }
+
+  return {
+    messageId: data.id || `<resend-${Date.now()}@outbox-labs>`,
+    previewUrl: null,
+    accepted: [input.toEmail],
+    response: '200 Resend HTTPS API',
+    etherealUser: 'resend-https-api',
+  };
+}
+
 export async function sendViaEthereal(input: SendMailInput): Promise<SendMailResult> {
+  if (process.env.BREVO_API_KEY) {
+    return sendViaBrevoHttps(input, process.env.BREVO_API_KEY);
+  }
+  if (process.env.RESEND_API_KEY) {
+    return sendViaResendHttps(input, process.env.RESEND_API_KEY);
+  }
+
   const { transporter, credentials } = await getMailerTransporter();
 
   const fromHeader = input.fromName

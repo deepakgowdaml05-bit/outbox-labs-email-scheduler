@@ -149,6 +149,35 @@ export function App() {
     }
   }, [selectedId, loadDetail]);
 
+  // Refresh the UI every 4s only while visible emails are actively transitioning
+  useEffect(() => {
+    if (!user) return;
+    const now = Date.now();
+    const hasActiveListItems = items.some(
+      (item) =>
+        item.status === 'processing' ||
+        item.status === 'retrying' ||
+        (item.status === 'scheduled' && Date.parse(item.scheduledForUtc) <= now + 60_000)
+    );
+    const hasActiveDetail =
+      detail &&
+      (detail.email.status === 'processing' ||
+        detail.email.status === 'retrying' ||
+        (detail.email.status === 'scheduled' &&
+          Date.parse(detail.email.scheduledForUtc) <= now + 60_000));
+
+    if (!hasActiveListItems && !hasActiveDetail) return;
+
+    const timer = window.setInterval(() => {
+      void loadEmails();
+      if (selectedId) {
+        void loadDetail(selectedId);
+      }
+    }, 4000);
+
+    return () => window.clearInterval(timer);
+  }, [user, items, detail, selectedId, loadEmails, loadDetail]);
+
   async function handleToggleStar(id: string, nextStarred: boolean) {
     setItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, isStarred: nextStarred } : item))
