@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: outbox-labs-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerCommand: node dist/start-all.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /app/data/outbox.db
+      - key: REDIS_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: WORKER_CONCURRENCY
+        value: "5"
+      - key: MAX_RETRY_ATTEMPTS
+        value: "5"
+      - key: RETRY_BACKOFF_MS
+        value: "5000"

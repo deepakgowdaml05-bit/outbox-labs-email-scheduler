@@ -33,7 +33,11 @@ function launchProcess(label: string, scriptPath: string): ChildProcess {
 }
 
 children.push(launchProcess('api', serverScript));
-children.push(launchProcess('worker', workerScript));
+setTimeout(() => {
+  if (!shuttingDown) {
+    children.push(launchProcess('worker', workerScript));
+  }
+}, 800);
 
 function shutdown(signal: NodeJS.Signals) {
   if (shuttingDown) return;
