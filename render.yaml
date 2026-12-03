@@ -1,4 +1,10 @@
 services:
+  - type: keyvalue
+    name: outbox-labs-redis
+    plan: free
+    maxmemoryPolicy: noeviction
+    ipAllowList: []
+
   - type: web
     name: outbox-labs-api
     runtime: docker
@@ -13,7 +19,10 @@ services:
       - key: DATABASE_PATH
         value: /app/data/outbox.db
       - key: REDIS_URL
-        sync: false
+        fromService:
+          type: keyvalue
+          name: outbox-labs-redis
+          property: connectionString
       - key: CORS_ORIGIN
         sync: false
       - key: FRONTEND_URL
