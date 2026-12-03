@@ -269,31 +269,37 @@ describe('API scheduling + DB persistence + worker execution', () => {
   });
 
   it('redirects directly to Google OAuth when configured and surfaces error when unconfigured', async () => {
-    delete process.env.GOOGLE_CLIENT_ID;
-    delete process.env.GOOGLE_CLIENT_SECRET;
+    const prevClientId = process.env.GOOGLE_CLIENT_ID;
+    const prevClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    try {
+      delete process.env.GOOGLE_CLIENT_ID;
+      delete process.env.GOOGLE_CLIENT_SECRET;
 
-    const statusUnconfigured = await (await fetch(`${serverUrl}/api/auth/google/status`)).json();
-    expect(statusUnconfigured.configured).toBe(false);
+      const statusUnconfigured = await (await fetch(`${serverUrl}/api/auth/google/status`)).json();
+      expect(statusUnconfigured.configured).toBe(false);
 
-    const startUnconfigured = await fetch(`${serverUrl}/api/auth/google/start`, {
-      redirect: 'manual',
-    });
-    expect(startUnconfigured.status).toBe(302);
-    expect(startUnconfigured.headers.get('location')).toContain('auth_error=google_not_configured');
+      const startUnconfigured = await fetch(`${serverUrl}/api/auth/google/start`, {
+        redirect: 'manual',
+      });
+      expect(startUnconfigured.status).toBe(302);
+      expect(startUnconfigured.headers.get('location')).toContain('auth_error=google_not_configured');
 
-    process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
-    process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret';
+      process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      process.env.GOOGLE_CLIENT_SECRET = 'test-client-secret';
 
-    const startConfigured = await fetch(`${serverUrl}/api/auth/google/start`, {
-      redirect: 'manual',
-    });
-    expect(startConfigured.status).toBe(302);
-    const location = startConfigured.headers.get('location') ?? '';
-    expect(location.startsWith('https://accounts.google.com/o/oauth2/v2/auth?')).toBe(true);
-    expect(location).toContain('client_id=test-client-id.apps.googleusercontent.com');
-    expect(location).toContain('scope=openid+email+profile');
-
-    delete process.env.GOOGLE_CLIENT_ID;
-    delete process.env.GOOGLE_CLIENT_SECRET;
+      const startConfigured = await fetch(`${serverUrl}/api/auth/google/start`, {
+        redirect: 'manual',
+      });
+      expect(startConfigured.status).toBe(302);
+      const location = startConfigured.headers.get('location') ?? '';
+      expect(location.startsWith('https://accounts.google.com/o/oauth2/v2/auth?')).toBe(true);
+      expect(location).toContain('client_id=test-client-id.apps.googleusercontent.com');
+      expect(location).toContain('scope=openid+email+profile');
+    } finally {
+      if (prevClientId !== undefined) process.env.GOOGLE_CLIENT_ID = prevClientId;
+      else delete process.env.GOOGLE_CLIENT_ID;
+      if (prevClientSecret !== undefined) process.env.GOOGLE_CLIENT_SECRET = prevClientSecret;
+      else delete process.env.GOOGLE_CLIENT_SECRET;
+    }
   });
 });

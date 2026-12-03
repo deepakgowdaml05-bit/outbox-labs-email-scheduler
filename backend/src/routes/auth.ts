@@ -119,10 +119,17 @@ router.post('/login', (req: Request, res: Response) => {
   res.json({ user, token: session.token, expiresAt: session.expiresAt });
 });
 
+function getGoogleOAuthConfig() {
+  return {
+    clientId: process.env.GOOGLE_CLIENT_ID || undefined,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || undefined,
+    redirectUri: process.env.GOOGLE_REDIRECT_URI || config.google.redirectUri,
+    frontendUrl: process.env.FRONTEND_URL || config.frontendUrl,
+  };
+}
+
 router.get('/google/status', (_req: Request, res: Response) => {
-  const clientId = process.env.GOOGLE_CLIENT_ID || config.google.clientId;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || config.google.clientSecret;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || config.google.redirectUri;
+  const { clientId, clientSecret, redirectUri } = getGoogleOAuthConfig();
   res.json({
     configured: Boolean(clientId && clientSecret),
     redirectUri,
@@ -130,10 +137,7 @@ router.get('/google/status', (_req: Request, res: Response) => {
 });
 
 router.get('/google/start', (req: Request, res: Response) => {
-  const clientId = process.env.GOOGLE_CLIENT_ID || config.google.clientId;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || config.google.clientSecret;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || config.google.redirectUri;
-  const frontendUrl = process.env.FRONTEND_URL || config.frontendUrl;
+  const { clientId, clientSecret, redirectUri, frontendUrl } = getGoogleOAuthConfig();
 
   if (!clientId || !clientSecret) {
     if (req.query.format === 'json') {
@@ -172,10 +176,7 @@ router.get('/google/start', (req: Request, res: Response) => {
 });
 
 router.get('/google/callback', async (req: Request, res: Response) => {
-  const clientId = process.env.GOOGLE_CLIENT_ID || config.google.clientId;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET || config.google.clientSecret;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI || config.google.redirectUri;
-  const frontendUrl = process.env.FRONTEND_URL || config.frontendUrl;
+  const { clientId, clientSecret, redirectUri, frontendUrl } = getGoogleOAuthConfig();
 
   const oauthError = typeof req.query.error === 'string' ? req.query.error : null;
   if (oauthError) {

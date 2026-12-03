@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "dev": "concurrently -n api,worker -c cyan,green \"npm run dev:api\" \"npm run dev:worker\"",
     "dev:api": "tsx watch src/server.ts",

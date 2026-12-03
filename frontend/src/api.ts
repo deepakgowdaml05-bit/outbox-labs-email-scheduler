@@ -38,9 +38,27 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers,
   });
 
-  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  const text = await res.text();
+  let data: ({ error?: string } & T) | null = null;
+  try {
+    data = text ? (JSON.parse(text) as { error?: string } & T) : ({} as { error?: string } & T);
+  } catch {
+    data = null;
+  }
+
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new Error(
+      data?.error ||
+        (res.status === 404 && API_BASE === '/api'
+          ? 'Backend API not reachable at /api. Set VITE_API_BASE_URL to your deployed backend URL.'
+          : `Request failed (${res.status})`)
+    );
+  }
+
+  if (!data) {
+    throw new Error(
+      'Received non-JSON response from API. Ensure VITE_API_BASE_URL points to your backend server.'
+    );
   }
   return data;
 }

@@ -14,7 +14,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
   initDbSafe();
 
   const app = express();
-  app.use(helmet());
+  const applyHelmet =
+    (helmet as unknown as { default?: () => express.RequestHandler }).default ??
+    (helmet as unknown as () => express.RequestHandler);
+  app.use(applyHelmet());
   app.use(
     cors({
       origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(',').map((s) => s.trim()),
